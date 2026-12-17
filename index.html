@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Short Polling</title>
+<h1>Уведомления</h1>
+<p id="status">Ожидание</p>
+<ul id="events"></ul>
+<p>Запросов: <span id="counter">0</span></p>
+<script>
+let count = 0;
+let controller = null;
+
+async function poll() {
+  controller = new AbortController();
+  try {
+    const response = await fetch('events.php', {
+      cache: 'no-store',
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const data = await response.json();
+
+    document.querySelector('#events').replaceChildren(
+      ...data.events.map(value => {
+        const li = document.createElement('li');
+        li.textContent = value;
+        return li;
+      })
+    );
+    document.querySelector('#status').textContent =
+      'Обновлено: ' + new Date().toLocaleTimeString();
+  } catch (error) {
+    document.querySelector('#status').textContent = error.message;
+  } finally {
+    document.querySelector('#counter').textContent = ++count;
+    setTimeout(poll, 3000);
+  }
+}
+
+window.addEventListener('beforeunload', () => {
+  if (controller) controller.abort();
+});
+
+poll();
+</script>
+</html>
